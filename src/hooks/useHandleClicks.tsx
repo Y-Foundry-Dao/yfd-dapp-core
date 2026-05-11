@@ -150,6 +150,8 @@ const useHandleClicks = () => {
     const tx = await executeMsg(contractGovToken, msgStakeYFDToken);
     toastSuccessful(tx, SUCCESS_STAKE);
     refreshYFD();
+    refreshFYFD();
+    refreshYFDLocked();
     setAmountStakeYFD(0);
     return;
   };
@@ -164,6 +166,7 @@ const useHandleClicks = () => {
     const tx = await executeMsg(contractForge, msgClaimYFD(idx));
     toastSuccessful(tx, SUCCESS_STAKE);
     refreshYFD();
+    refreshFYFD();
     refreshYFDLocked();
     console.log('refreshing YFD');
     return;
