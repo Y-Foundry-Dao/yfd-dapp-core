@@ -76,6 +76,17 @@ export const CRONO_FYFD_YFD_LOCK_VALUE_MINIMUM =
 // decay rate per block
 export const FYFD_LOCK_DECAY_RATE =
   FYFD_MULTIPLIER_MIN_LOCK / CRONO_FYFD_YFD_LOCK_VALUE_MINIMUM;
+export const FYFD_LOCK_DECAY_RATE_PER_BLOCK =
+  FYFD_LOCK_DECAY_RATE * CHAIN_SECONDS_PER_BLOCK;
+
+export function estimateFyfdAfterBlocks(
+  fyfd: number,
+  blockDelta: number
+): number {
+  if (fyfd <= 0 || blockDelta <= 0) return Math.max(0, fyfd);
+  const decay = fyfd * FYFD_LOCK_DECAY_RATE_PER_BLOCK * blockDelta;
+  return Math.max(0, fyfd - decay);
+}
 
 export const CRONO_FYFD_YFD_LOCK_VALUE_QUARTER =
   FYFD_MULTIPLIER_QUARTER_LOCK /
