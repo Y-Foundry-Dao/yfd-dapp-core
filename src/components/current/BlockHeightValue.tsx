@@ -1,10 +1,5 @@
 import { useEffect } from 'react';
-import {
-  useRecoilState,
-  useRecoilValue,
-  useRecoilValueLoadable,
-  useRecoilRefresher_UNSTABLE
-} from 'recoil';
+import { useRecoilState, useRecoilValue, useRecoilValueLoadable } from 'recoil';
 import {
   currentBlockHeightAtom,
   currentContractForgeAtom
@@ -41,7 +36,6 @@ export default function CurrentBlockHeight() {
   const { currentChainID, currentAddress } = useChainInfo();
   const currentBlockHeight = useRecoilValue(currentBlockHeightAtom);
   const yfd = useRecoilValueLoadable(selectMyYFD);
-  const refreshFYFD = useRecoilRefresher_UNSTABLE(selectMyFYFD);
   const fyfd = useRecoilValueLoadable(selectMyFYFD);
   const forge = useRecoilValue(currentContractForgeAtom);
   const [canVote, setCanVote] = useRecoilState(addressCanVoteAtom);
@@ -157,45 +151,58 @@ export default function CurrentBlockHeight() {
     getData().then((res) => res);
   }, [forge, minGov, minVault, setMinFYFDGovProp, setMinFYFDVaultProp]);
 
-  // to do: setup a estimatedFYFD using the amount of FYFD between the current block height and the last block height
+  // Sync the local FYFD estimate when the on-chain selector is refreshed.
+  // Per-block updates below decay this estimate locally instead of querying the chain.
+  useEffect(() => {
+    if (fyfd.state !== 'hasValue') {
+      return;
+    }
+
+    const actualFYFD = Number(fyfd.contents);
+    if (Number.isFinite(actualFYFD)) {
+      setEstimatedFYFD(actualFYFD);
+    }
+  }, [currentAddress, fyfd.contents, fyfd.state, setEstimatedFYFD]);
 
   useEffect(() => {
     if (currentBlockHeight == 0) {
       // going to do nothing if the currentBlockHeight is empty
       return;
     }
-    refreshFYFD();
+
+    const estimatedBalance = Math.max(0, Number(estimatedFYFD) || 0);
+    const decay = FYFD_LOCK_DECAY_RATE * estimatedBalance;
+    const nextEstimatedFYFD = Math.max(0, estimatedBalance - decay);
+    console.log('Estimated FYFD decay: ', decay);
+    setEstimatedFYFD(nextEstimatedFYFD);
 
     // add a check here to make sure the connected wallet is the same as the address in Recoil State
     // if the user has fyfd, set the hasFYFD state to true
-    if (+fyfd.contents > 0) {
+    if (nextEstimatedFYFD > 0) {
       setHasFYFD(true);
-      const decay = FYFD_LOCK_DECAY_RATE * estimatedFYFD;
-      console.log('Estimated FYFD decay: ', decay);
-      setEstimatedFYFD(estimatedFYFD - decay);
     } else {
       // set hasFYFD to false if the user has no fyfd left
       setHasFYFD(false);
     }
-    if (+fyfd.contents > 0) {
+    if (nextEstimatedFYFD > 0) {
       setCanVote(true);
     } else {
       setCanVote(false);
     }
-    if (+fyfd.contents >= +minVault && +fyfd.contents > 0) {
+    if (nextEstimatedFYFD >= +minVault && nextEstimatedFYFD > 0) {
       setCanVault(true);
     } else {
       setCanVault(false);
     }
-    if (+fyfd.contents >= +minGov && +minGov > 0 && +fyfd.contents > 0) {
+    if (nextEstimatedFYFD >= +minGov && +minGov > 0 && nextEstimatedFYFD > 0) {
       setCanGov(true);
     } else {
       setCanGov(false);
     }
     if (
-      +fyfd.contents >= +minEmergency &&
+      nextEstimatedFYFD >= +minEmergency &&
       +minEmergency > 0 &&
-      +fyfd.contents > 0
+      nextEstimatedFYFD > 0
     ) {
       setCanEmer(true);
     } else {
