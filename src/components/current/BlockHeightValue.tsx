@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   useRecoilState,
   useRecoilValue,
@@ -57,6 +57,12 @@ export default function CurrentBlockHeight() {
   const [minEmergency, setMinFYFDEmergencyProp] = useRecoilState(
     minFYFDEmergencyPropAtom
   );
+  const lastEstimatedBlock = useRef<number | null>(null);
+  const lastSyncedBlock = useRef<number | null>(null);
+  const lastSyncedFYFD = useRef<number | null>(null);
+  const estimatedDecayPerBlock = useRef<number>(0);
+  const currentBlockHeightRef = useRef<number>(0);
+  const hasRequestedDecaySample = useRef<boolean>(false);
 
   // Governance Parameters
 
@@ -157,50 +163,144 @@ export default function CurrentBlockHeight() {
     getData().then((res) => res);
   }, [forge, minGov, minVault, setMinFYFDGovProp, setMinFYFDVaultProp]);
 
-  // to do: setup a estimatedFYFD using the amount of FYFD between the current block height and the last block height
+  useEffect(() => {
+    currentBlockHeightRef.current = currentBlockHeight;
+  }, [currentBlockHeight]);
 
   useEffect(() => {
-    if (currentBlockHeight == 0) {
-      // going to do nothing if the currentBlockHeight is empty
+    const syncedBlock = currentBlockHeightRef.current;
+    if (syncedBlock === 0 || fyfd.state !== 'hasValue') {
       return;
     }
-    refreshFYFD();
-
-    // add a check here to make sure the connected wallet is the same as the address in Recoil State
-    // if the user has fyfd, set the hasFYFD state to true
-    if (+fyfd.contents > 0) {
-      setHasFYFD(true);
-      const decay = FYFD_LOCK_DECAY_RATE * estimatedFYFD;
-      console.log('Estimated FYFD decay: ', decay);
-      setEstimatedFYFD(estimatedFYFD - decay);
-    } else {
-      // set hasFYFD to false if the user has no fyfd left
-      setHasFYFD(false);
+    const syncedFYFD = Number(fyfd.contents);
+    if (!Number.isFinite(syncedFYFD)) {
+      return;
     }
-    if (+fyfd.contents > 0) {
+
+    if (
+      lastSyncedFYFD.current === null ||
+      syncedFYFD > lastSyncedFYFD.current
+    ) {
+      estimatedDecayPerBlock.current = 0;
+      hasRequestedDecaySample.current = false;
+    }
+
+    if (
+      lastSyncedBlock.current !== null &&
+      lastSyncedFYFD.current !== null &&
+      syncedBlock > lastSyncedBlock.current
+    ) {
+      const blockDelta = syncedBlock - lastSyncedBlock.current;
+      const fyfdDelta = lastSyncedFYFD.current - syncedFYFD;
+      if (fyfdDelta >= 0) {
+        estimatedDecayPerBlock.current = fyfdDelta / blockDelta;
+      }
+    }
+
+    lastSyncedBlock.current = syncedBlock;
+    lastSyncedFYFD.current = syncedFYFD;
+    lastEstimatedBlock.current = syncedBlock;
+    setEstimatedFYFD(Math.max(syncedFYFD, 0));
+  }, [fyfd.contents, fyfd.state, setEstimatedFYFD]);
+
+  useEffect(() => {
+    lastEstimatedBlock.current = null;
+    lastSyncedBlock.current = null;
+    lastSyncedFYFD.current = null;
+    estimatedDecayPerBlock.current = 0;
+    hasRequestedDecaySample.current = false;
+    setEstimatedFYFD(0);
+    if (currentAddress !== '') {
+      refreshFYFD();
+    }
+  }, [currentAddress, refreshFYFD, setEstimatedFYFD]);
+
+  useEffect(() => {
+    if (currentBlockHeight === 0) {
+      return;
+    }
+
+    if (lastEstimatedBlock.current === null) {
+      lastEstimatedBlock.current = currentBlockHeight;
+      if (fyfd.state !== 'hasValue') {
+        refreshFYFD();
+      }
+      return;
+    }
+
+    const blockDelta = currentBlockHeight - lastEstimatedBlock.current;
+    if (blockDelta <= 0) {
+      return;
+    }
+
+    const fallbackDecay = estimatedFYFD * FYFD_LOCK_DECAY_RATE;
+    const decayPerBlock = estimatedDecayPerBlock.current || fallbackDecay;
+    const nextEstimatedFYFD = Math.max(
+      estimatedFYFD - decayPerBlock * blockDelta,
+      0
+    );
+
+    setEstimatedFYFD(nextEstimatedFYFD);
+    lastEstimatedBlock.current = currentBlockHeight;
+
+    if (
+      estimatedDecayPerBlock.current === 0 &&
+      !hasRequestedDecaySample.current &&
+      lastSyncedBlock.current !== null &&
+      currentBlockHeight > lastSyncedBlock.current &&
+      estimatedFYFD > 0
+    ) {
+      hasRequestedDecaySample.current = true;
+      refreshFYFD();
+    }
+  }, [
+    currentBlockHeight,
+    estimatedFYFD,
+    fyfd.state,
+    refreshFYFD,
+    setEstimatedFYFD
+  ]);
+
+  useEffect(() => {
+    if (estimatedFYFD > 0) {
+      setHasFYFD(true);
       setCanVote(true);
     } else {
+      setHasFYFD(false);
       setCanVote(false);
     }
-    if (+fyfd.contents >= +minVault && +fyfd.contents > 0) {
+    if (estimatedFYFD >= +minVault && estimatedFYFD > 0) {
       setCanVault(true);
     } else {
       setCanVault(false);
     }
-    if (+fyfd.contents >= +minGov && +minGov > 0 && +fyfd.contents > 0) {
+    if (estimatedFYFD >= +minGov && +minGov > 0 && estimatedFYFD > 0) {
       setCanGov(true);
     } else {
       setCanGov(false);
     }
     if (
-      +fyfd.contents >= +minEmergency &&
+      estimatedFYFD >= +minEmergency &&
       +minEmergency > 0 &&
-      +fyfd.contents > 0
+      estimatedFYFD > 0
     ) {
       setCanEmer(true);
     } else {
       setCanEmer(false);
     }
+  }, [
+    estimatedFYFD,
+    minEmergency,
+    minGov,
+    minVault,
+    setCanEmer,
+    setCanGov,
+    setCanVault,
+    setCanVote,
+    setHasFYFD
+  ]);
+
+  useEffect(() => {
     console.log(
       'currentBlockHeight [ ' + currentChainID + ' ]: ',
       currentBlockHeight,
@@ -223,7 +323,19 @@ export default function CurrentBlockHeight() {
       'canEmer: ',
       canEmer
     );
-  }, [currentBlockHeight]);
+  }, [
+    canEmer,
+    canGov,
+    canVault,
+    canVote,
+    currentAddress,
+    currentBlockHeight,
+    currentChainID,
+    estimatedFYFD,
+    fyfd.contents,
+    hasFYFD,
+    yfd.contents
+  ]);
   if (currentBlockHeight) {
     return <>{currentBlockHeight}</>;
   } else {
