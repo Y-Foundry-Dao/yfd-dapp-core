@@ -150,6 +150,7 @@ const useHandleClicks = () => {
     const tx = await executeMsg(contractGovToken, msgStakeYFDToken);
     toastSuccessful(tx, SUCCESS_STAKE);
     refreshYFD();
+    refreshFYFD();
     setAmountStakeYFD(0);
     return;
   };
@@ -164,6 +165,7 @@ const useHandleClicks = () => {
     const tx = await executeMsg(contractForge, msgClaimYFD(idx));
     toastSuccessful(tx, SUCCESS_STAKE);
     refreshYFD();
+    refreshFYFD();
     refreshYFDLocked();
     console.log('refreshing YFD');
     return;
@@ -221,6 +223,7 @@ const useHandleClicks = () => {
     );
     const tx = await executeMsg(contractGovToken, msgFundProposal);
     toastSuccessful(tx, SUCCESS_FUND_PROPOSAL);
+    refreshFYFD();
   };
 
   const handleClickVoteAffirm = async (
@@ -233,6 +236,7 @@ const useHandleClicks = () => {
         msgVoteAffirm(convertToBase(inputVoteTokenAmount))
       );
       toastSuccessful(tx, SUCCESS_VOTE);
+      refreshFYFD();
     }
   };
 
@@ -246,6 +250,7 @@ const useHandleClicks = () => {
         msgVoteDeny(convertToBase(inputVoteTokenAmount))
       );
       toastSuccessful(tx, SUCCESS_VOTE);
+      refreshFYFD();
     }
   };
 
@@ -259,6 +264,7 @@ const useHandleClicks = () => {
         msgVoteAbstain(convertToBase(inputVoteTokenAmount))
       );
       toastSuccessful(tx, SUCCESS_VOTE);
+      refreshFYFD();
     }
   };
 
@@ -272,6 +278,7 @@ const useHandleClicks = () => {
         msgVoteDenyWithPenalty(convertToBase(inputVoteTokenAmount))
       );
       toastSuccessful(tx, SUCCESS_VOTE);
+      refreshFYFD();
     }
   };
 
@@ -281,6 +288,7 @@ const useHandleClicks = () => {
         finalize_emergency: { idx: index }
       });
       toastSuccessful(tx, SUCCESS_FINALIZED);
+      refreshFYFD();
     }
   };
 
@@ -290,6 +298,7 @@ const useHandleClicks = () => {
         finalize_proposal: { idx: index }
       });
       toastSuccessful(tx, SUCCESS_FINALIZED);
+      refreshFYFD();
     }
   };
 
@@ -299,6 +308,7 @@ const useHandleClicks = () => {
         finalize_vault_proposal: { idx: index }
       });
       toastSuccessful(tx, SUCCESS_FINALIZED);
+      refreshFYFD();
     }
   };
 
