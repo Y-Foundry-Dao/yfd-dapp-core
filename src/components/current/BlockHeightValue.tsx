@@ -165,6 +165,29 @@ export default function CurrentBlockHeight() {
   }, [currentAddress, fyfd.contents, fyfd.state, setEstimatedFYFD]);
 
   useEffect(() => {
+    const estimatedBalance = Math.max(0, Number(estimatedFYFD) || 0);
+    const hasEstimatedFYFD = estimatedBalance > 0;
+
+    setHasFYFD(hasEstimatedFYFD);
+    setCanVote(hasEstimatedFYFD);
+    setCanVault(hasEstimatedFYFD && estimatedBalance >= +minVault);
+    setCanGov(hasEstimatedFYFD && +minGov > 0 && estimatedBalance >= +minGov);
+    setCanEmer(
+      hasEstimatedFYFD && +minEmergency > 0 && estimatedBalance >= +minEmergency
+    );
+  }, [
+    estimatedFYFD,
+    minEmergency,
+    minGov,
+    minVault,
+    setCanEmer,
+    setCanGov,
+    setCanVault,
+    setCanVote,
+    setHasFYFD
+  ]);
+
+  useEffect(() => {
     if (currentBlockHeight == 0) {
       // going to do nothing if the currentBlockHeight is empty
       return;
@@ -176,38 +199,6 @@ export default function CurrentBlockHeight() {
     console.log('Estimated FYFD decay: ', decay);
     setEstimatedFYFD(nextEstimatedFYFD);
 
-    // add a check here to make sure the connected wallet is the same as the address in Recoil State
-    // if the user has fyfd, set the hasFYFD state to true
-    if (nextEstimatedFYFD > 0) {
-      setHasFYFD(true);
-    } else {
-      // set hasFYFD to false if the user has no fyfd left
-      setHasFYFD(false);
-    }
-    if (nextEstimatedFYFD > 0) {
-      setCanVote(true);
-    } else {
-      setCanVote(false);
-    }
-    if (nextEstimatedFYFD >= +minVault && nextEstimatedFYFD > 0) {
-      setCanVault(true);
-    } else {
-      setCanVault(false);
-    }
-    if (nextEstimatedFYFD >= +minGov && +minGov > 0 && nextEstimatedFYFD > 0) {
-      setCanGov(true);
-    } else {
-      setCanGov(false);
-    }
-    if (
-      nextEstimatedFYFD >= +minEmergency &&
-      +minEmergency > 0 &&
-      nextEstimatedFYFD > 0
-    ) {
-      setCanEmer(true);
-    } else {
-      setCanEmer(false);
-    }
     console.log(
       'currentBlockHeight [ ' + currentChainID + ' ]: ',
       currentBlockHeight,
