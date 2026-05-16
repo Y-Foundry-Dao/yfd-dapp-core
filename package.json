@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "build": "react-app-rewired build",
-    "start": "GENERATE_SOURCEMAP=false react-app-rewired start",
+    "start": "cross-env GENERATE_SOURCEMAP=false react-app-rewired start",
     "test": "react-app-rewired test --colors",
     "coverage": "react-app-rewired test --coverage",
     "precommit": "lint-staged",
