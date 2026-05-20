@@ -16,16 +16,31 @@ import useGovernanceParameter from 'hooks/useGovernanceParameter';
 import ItemDetail from './ItemDetail';
 import chakra from '@scss/chakra.module.scss';
 
-function ListItem({ itemName }: any) {
+type ListItemProps = {
+  itemName: string;
+  isActiveList?: boolean;
+};
+
+type GovernanceParameterValue = {
+  min?: string | number;
+  value?: string | number;
+  max?: string | number;
+};
+
+function ListItem({ itemName, isActiveList = true }: ListItemProps) {
   const { governanceParameterDetails } = useGovernanceParameter(itemName);
 
   if (Object.keys(governanceParameterDetails).length > 0) {
+    if (Boolean(governanceParameterDetails.active) !== isActiveList) {
+      return null;
+    }
+
     const paramType = Object.keys(governanceParameterDetails.parameter_type)[0];
     let paramTypeName = paramType.replace('_', ' ');
     paramTypeName = paramTypeName.toUpperCase();
-    const itemData: any = Object.values(
+    const itemData = Object.values(
       governanceParameterDetails.parameter_type
-    )[0];
+    )[0] as GovernanceParameterValue;
     return (
       <AccordionItem layerStyle="accordionProposalItem">
         <AccordionButton>
@@ -46,7 +61,7 @@ function ListItem({ itemName }: any) {
                   <Input
                     className={chakra.inputGovActive}
                     w="100px"
-                    placeholder={itemData.value}
+                    placeholder={String(itemData.value ?? '')}
                     _placeholder={{
                       opacity: 1,
                       fontWeight: 500,
@@ -57,7 +72,7 @@ function ListItem({ itemName }: any) {
                   <Input
                     disabled
                     className={chakra.inputGovDisable}
-                    placeholder={itemData.value}
+                    placeholder={String(itemData.value ?? '')}
                   />
                 )}
                 <InputRightAddon
@@ -80,7 +95,9 @@ function ListItem({ itemName }: any) {
             </Box>
             <Spacer />
             <Box w="30%">
-              <ItemDetail />
+              <ItemDetail
+                isActive={Boolean(governanceParameterDetails.active)}
+              />
             </Box>
           </Flex>
         </AccordionPanel>
