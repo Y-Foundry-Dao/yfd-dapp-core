@@ -3,6 +3,7 @@ import { useRecoilState, useSetRecoilState } from 'recoil';
 import {
   currentBlockIntervalAtom,
   currentBlockHeightAtom,
+  currentSecondsPerBlockAtom,
   currentChainIDAtom,
   currentContractForgeAtom,
   currentContractGovTokenAtom
@@ -10,6 +11,12 @@ import {
 import { useLCDClient, useWallet } from '@terra-money/wallet-provider';
 import getChainDeploy from '@utilities/getValues';
 import { addressConnectedAtom } from '@recoil/connected/address/atoms';
+import {
+  calculateAverageSecondsPerBlock,
+  CHAIN_SECONDS_PER_BLOCK
+} from '@utilities/variables';
+
+const BLOCK_TIME_SAMPLE_SIZE = 10000;
 
 const useChainInfo = () => {
   const lcd = useLCDClient();
@@ -20,6 +27,9 @@ const useChainInfo = () => {
     currentBlockHeightAtom
   );
   const setCurrentBlockInterval = useSetRecoilState(currentBlockIntervalAtom);
+  const setCurrentSecondsPerBlock = useSetRecoilState(
+    currentSecondsPerBlockAtom
+  );
   const [currentChainID, setCurrentChainID] =
     useRecoilState<string>(currentChainIDAtom);
   const [currentAddress, setCurrentAddress] =
@@ -106,9 +116,40 @@ const useChainInfo = () => {
     }
   };
 
+  const getCurrentSecondsPerBlock = async (chain: string) => {
+    try {
+      const latestBlock = await lcd.tendermint.blockInfo(chain);
+      const latestHeight = Number.parseInt(latestBlock.block.header.height, 10);
+      if (!Number.isFinite(latestHeight) || latestHeight <= 1) {
+        return CHAIN_SECONDS_PER_BLOCK;
+      }
+      const previousHeight = Math.max(1, latestHeight - BLOCK_TIME_SAMPLE_SIZE);
+      const previousBlock = await lcd.tendermint.blockInfo(
+        chain,
+        previousHeight
+      );
+      return calculateAverageSecondsPerBlock(
+        latestBlock.block.header.time,
+        previousBlock.block.header.time,
+        latestHeight - previousHeight
+      );
+    } catch (error) {
+      console.error('error in getCurrentSecondsPerBlock: ', error);
+      return CHAIN_SECONDS_PER_BLOCK;
+    }
+  };
+
+  const setCurrentSecondsPerBlockToState = async () => {
+    const secondsPerBlock = await getCurrentSecondsPerBlock(
+      getCurrentChainID()
+    );
+    setCurrentSecondsPerBlock(secondsPerBlock);
+  };
+
   useEffect(() => {
     setCurrentBlockIntervalToState();
     setCurrentBlockHeightToState();
+    setCurrentSecondsPerBlockToState();
     setCurrentContractGovTokenToState();
     setCurrentChainIDToState();
     setCurrentContractForgeToState();

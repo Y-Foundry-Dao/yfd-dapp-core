@@ -10,7 +10,6 @@ import {
   intervalToDuration,
   Duration
 } from 'date-fns';
-import { CHAIN_SECONDS_PER_BLOCK } from '@utilities/variables';
 import useTx from 'hooks/useTx';
 import { useLocation } from 'react-router';
 import { useRecoilValue } from 'recoil';
@@ -20,9 +19,11 @@ import useChainInfo from '@hooks/useChainInfo';
 
 import { SUCCESS_PROPOSAL_DISCORD } from 'utilities/variables/toastMessages';
 import { WEBHOOK_PROPOSALS_ALL } from 'utilities/variables/discord';
+import { currentSecondsPerBlockAtom } from '@recoil/chainInfo/atoms';
 
 function ProposalInfo({ proposalContract, proposalIndex }: any) {
   const { currentBlockHeight } = useChainInfo();
+  const secondsPerBlock = useRecoilValue(currentSecondsPerBlockAtom);
   const { governanceProposalInfo } = useContractGovernanceProposal({
     proposalContract,
     proposalIndex
@@ -45,8 +46,8 @@ function ProposalInfo({ proposalContract, proposalIndex }: any) {
     const dateCurrent = format(Date.now(), 'dd-MMM-yyyy hh:mm aaa');
     const blocksUntilClosing = blockClosing - currentBlockHeight;
     const blocksUntilQuorum = blockQuorum - currentBlockHeight;
-    const secondsUntilClosing = blocksUntilClosing * CHAIN_SECONDS_PER_BLOCK;
-    const secondsUntilQuorum = blocksUntilQuorum * CHAIN_SECONDS_PER_BLOCK;
+    const secondsUntilClosing = blocksUntilClosing * secondsPerBlock;
+    const secondsUntilQuorum = blocksUntilQuorum * secondsPerBlock;
     const closingTime = addSeconds(Date.now(), secondsUntilClosing);
     const quorumTime = addSeconds(Date.now(), secondsUntilQuorum);
     const closingTimeFormatted = format(closingTime, 'dd-MMM-yyyy hh:mm aaa');

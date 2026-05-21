@@ -13,19 +13,21 @@ import NoticeLoading from '@components/NoticeLoading';
 import { Box, Divider, Tooltip } from '@chakra-ui/react';
 import styles from '@scss/app.module.scss';
 import { addSeconds, format, secondsToHours, subSeconds } from 'date-fns';
-import { CHAIN_SECONDS_PER_BLOCK } from '@utilities/variables/chrono';
-import { currentBlockHeightAtom } from 'recoil/chainInfo/atoms';
+import {
+  currentBlockHeightAtom,
+  currentSecondsPerBlockAtom
+} from 'recoil/chainInfo/atoms';
 
-function blockToDate(block: number) {
+function blockToDate(block: number, secondsPerBlock: number) {
   const currentDate = new Date();
   if (block < 0) {
     return format(
-      subSeconds(currentDate, block * CHAIN_SECONDS_PER_BLOCK),
+      subSeconds(currentDate, block * secondsPerBlock),
       'yyyy-MMM-dd'
     );
   } else {
     return format(
-      addSeconds(currentDate, block * CHAIN_SECONDS_PER_BLOCK),
+      addSeconds(currentDate, block * secondsPerBlock),
       'yyyy-MMM-dd'
     );
   }
@@ -33,6 +35,7 @@ function blockToDate(block: number) {
 
 export default function YFDClaimValue() {
   const currentBlockHeight = useRecoilValue(currentBlockHeightAtom);
+  const secondsPerBlock = useRecoilValue(currentSecondsPerBlockAtom);
   const setMyClaimableYFDIndex = useSetRecoilState(myClaimableYFDIndexAtom);
   const setClaimableYFD = useSetRecoilState(myClaimableYFDAtom);
   const myLockedYFD = useRecoilValueLoadable(selectMyYFDLocked);
@@ -58,10 +61,16 @@ export default function YFDClaimValue() {
       setClaimCount(myLockedYFD.contents.stakes.length);
       setClaimableYFD(+myLockedYFD.contents.total.available);
       setNextUnlock(
-        blockToDate(+myLockedYFD.contents.next.block - +currentBlockHeight)
+        blockToDate(
+          +myLockedYFD.contents.next.block - +currentBlockHeight,
+          secondsPerBlock
+        )
       );
       setLastUnlock(
-        blockToDate(+myLockedYFD.contents.last.block - +currentBlockHeight)
+        blockToDate(
+          +myLockedYFD.contents.last.block - +currentBlockHeight,
+          secondsPerBlock
+        )
       );
     } else {
       return;
@@ -103,7 +112,7 @@ export default function YFDClaimValue() {
               const endBlock = item.lock_duration + item.deposit_height;
               const blocksLeft = endBlock - currentBlockHeight;
               const claimDate = format(
-                addSeconds(currentDate, blocksLeft * CHAIN_SECONDS_PER_BLOCK),
+                addSeconds(currentDate, blocksLeft * secondsPerBlock),
                 'yyyy-MMM-dd'
               );
               const remainingBalance =
@@ -170,7 +179,10 @@ export default function YFDClaimValue() {
           <br />
           Your Est. Rate of $YFD Reclaimation is{' '}
           <span className={styles.textEnhanced}>
-            {(+myLockedYFD.contents.average.decay * 600).toFixed(2)}
+            {(
+              +myLockedYFD.contents.average.decay *
+              (3600 / secondsPerBlock)
+            ).toFixed(2)}
           </span>{' '}
           per hour
           <br />
@@ -178,7 +190,9 @@ export default function YFDClaimValue() {
           Your Average Locking Period:{' '}
           <span className={styles.textEnhanced}>
             {(
-              secondsToHours(+myLockedYFD.contents.average.lock_duration * 6) /
+              secondsToHours(
+                +myLockedYFD.contents.average.lock_duration * secondsPerBlock
+              ) /
               (24 * 7) /
               4
             ).toFixed(1)}{' '}

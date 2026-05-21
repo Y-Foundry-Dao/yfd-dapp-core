@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useRecoilValue } from 'recoil';
-import { currentBlockHeightAtom } from 'recoil/chainInfo/atoms';
+import {
+  currentBlockHeightAtom,
+  currentSecondsPerBlockAtom
+} from 'recoil/chainInfo/atoms';
 import { add, formatDuration, intervalToDuration } from 'date-fns';
 
 const useVaultProposalInfo = ({ vaultProposalInfo }: any) => {
@@ -9,6 +12,7 @@ const useVaultProposalInfo = ({ vaultProposalInfo }: any) => {
 
   const closingBlock = vaultProposalInfo.closing_block;
   const currentBlockHeight = useRecoilValue(currentBlockHeightAtom);
+  const secondsPerBlock = useRecoilValue(currentSecondsPerBlockAtom);
   const currentDate = Date.now();
 
   const getBlocksUntilVoteClosed = () => {
@@ -24,8 +28,7 @@ const useVaultProposalInfo = ({ vaultProposalInfo }: any) => {
     if (blocksUntilVoteClosed <= 0) {
       return 'Voting Time Ended';
     }
-    // estimated 6 seconds per block times amount of blocks until vote closing
-    const secondsUntilVoteClose = blocksUntilVoteClosed * 6;
+    const secondsUntilVoteClose = blocksUntilVoteClosed * secondsPerBlock;
 
     const voteClosedAt = add(currentDate, { seconds: secondsUntilVoteClose });
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRecoilValue, useRecoilValueLoadable } from 'recoil';
 import useHandleClicks from '@hooks/useHandleClicks';
 import { format } from 'date-fns';
@@ -24,21 +24,14 @@ import {
 } from '@chakra-ui/react';
 import {
   DATE_ONE_MONTH,
-  DEFAULT_YFD_LOCK_DURATION,
-  CHAIN_BLOCK_ONE_MONTH,
   DATE_FYFD_YFD_LOCK_VALUE_PARITY,
-  CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_PARITY,
-  CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MINIMUM,
   DATE_FYFD_YFD_LOCK_VALUE_MINIMUM,
-  CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_QUARTER,
   DATE_FYFD_YFD_LOCK_VALUE_QUARTER,
-  CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_HALF,
   DATE_FYFD_YFD_LOCK_VALUE_HALF,
-  CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_THREEQUARTER,
   DATE_FYFD_YFD_LOCK_VALUE_THREEQUARTER,
-  CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MAXIMUM,
   DATE_FYFD_YFD_LOCK_VALUE_MAXIMUM,
-  DEFAULT_YFD_LOCK_DURATION_DATE
+  DEFAULT_YFD_LOCK_DURATION_DATE,
+  getChainChrono
 } from '@utilities/variables';
 import { inputStakeYFD } from 'recoil/input/atoms';
 import useHandleInputs from '@hooks/useHandleInputs';
@@ -49,12 +42,15 @@ import {
   govMaxLockTimeAtom,
   govMinLockTimeAtom
 } from '@recoil/governance/parameters/atoms';
+import { currentSecondsPerBlockAtom } from '@recoil/chainInfo/atoms';
 
 export default function LockYfdForm() {
   const myYFD = useRecoilValueLoadable(selectMyYFD);
   const balanceYFD = myYFD.state == 'hasValue' ? +myYFD.contents : 0;
+  const secondsPerBlock = useRecoilValue(currentSecondsPerBlockAtom);
+  const chainChrono = getChainChrono(secondsPerBlock);
   const [durationDepositYFD, setDurationDepositYFD] = useState(
-    DEFAULT_YFD_LOCK_DURATION
+    chainChrono.DEFAULT_YFD_LOCK_DURATION
   );
   const [durationDepositYFDDate, setDurationDepositYFDDate] = useState(
     format(DEFAULT_YFD_LOCK_DURATION_DATE, 'dd-MMM-yyyy')
@@ -64,6 +60,13 @@ export default function LockYfdForm() {
   const maxLock = useRecoilValue(govMaxLockTimeAtom);
   const { handleClickStakeYFD } = useHandleClicks();
   const { handleInputStakeYFD } = useHandleInputs();
+
+  useEffect(() => {
+    setDurationDepositYFD(chainChrono.DEFAULT_YFD_LOCK_DURATION);
+    setDurationDepositYFDDate(
+      format(DEFAULT_YFD_LOCK_DURATION_DATE, 'dd-MMM-yyyy')
+    );
+  }, [chainChrono.DEFAULT_YFD_LOCK_DURATION]);
 
   return (
     <Flex alignItems="center" gap={0}>
@@ -91,10 +94,12 @@ export default function LockYfdForm() {
           {durationDepositYFDDate}
         </MenuButton>
         <MenuList>
-          <MenuOptionGroup defaultValue="{DEFAULT_YFD_LOCK_DURATION}">
+          <MenuOptionGroup
+            defaultValue={String(chainChrono.DEFAULT_YFD_LOCK_DURATION)}
+          >
             <MenuDivider />
             <MenuItem
-              value={CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MINIMUM}
+              value={chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MINIMUM}
               onClick={(event) => {
                 setDurationDepositYFD(
                   Math.round(Number(event.currentTarget.value))
@@ -124,7 +129,7 @@ export default function LockYfdForm() {
               <Text color="red"></Text>
             </MenuItem>
             <MenuItem
-              value={CHAIN_BLOCK_ONE_MONTH}
+              value={chainChrono.CHAIN_BLOCK_ONE_MONTH}
               onClick={(event) => {
                 setDurationDepositYFD(
                   Math.round(Number(event.currentTarget.value))
@@ -153,7 +158,7 @@ export default function LockYfdForm() {
               </Flex>
             </MenuItem>
             <MenuItem
-              value={CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_QUARTER}
+              value={chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_QUARTER}
               onClick={(event) => {
                 setDurationDepositYFD(
                   Math.round(Number(event.currentTarget.value))
@@ -185,7 +190,7 @@ export default function LockYfdForm() {
             </MenuItem>
             <MenuDivider />
             <MenuItem
-              value={CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_PARITY}
+              value={chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_PARITY}
               onClick={(event) => {
                 setDurationDepositYFD(
                   Math.round(Number(event.currentTarget.value))
@@ -217,7 +222,7 @@ export default function LockYfdForm() {
               </Flex>
             </MenuItem>
             <MenuItem
-              value={CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_HALF}
+              value={chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_HALF}
               onClick={(event) => {
                 setDurationDepositYFD(
                   Math.round(Number(event.currentTarget.value))
@@ -246,7 +251,7 @@ export default function LockYfdForm() {
               </Flex>
             </MenuItem>
             <MenuItem
-              value={CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_THREEQUARTER}
+              value={chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_THREEQUARTER}
               onClick={(event) => {
                 setDurationDepositYFD(
                   Math.round(Number(event.currentTarget.value))
@@ -276,7 +281,7 @@ export default function LockYfdForm() {
             </MenuItem>
             <MenuDivider />
             <MenuItem
-              value={CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MAXIMUM}
+              value={chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MAXIMUM}
               onClick={(event) => {
                 setDurationDepositYFD(
                   Math.round(Number(event.currentTarget.value))

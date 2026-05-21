@@ -5,6 +5,11 @@ const currentBlockIntervalAtom = atom({
   default: 6000
 });
 
+const currentSecondsPerBlockAtom = atom({
+  key: 'currentSecondsPerBlockAtom',
+  default: 6
+});
+
 const currentBlockHeightAtom = atom({
   key: 'currentBlockHeightAtom',
   default: 0
@@ -26,6 +31,7 @@ const currentContractGovTokenAtom = atom({
 });
 export {
   currentBlockIntervalAtom,
+  currentSecondsPerBlockAtom,
   currentBlockHeightAtom,
   currentChainIDAtom,
   currentContractForgeAtom,

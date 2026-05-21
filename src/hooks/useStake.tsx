@@ -7,14 +7,14 @@ import {
   intervalToDuration,
   Duration
 } from 'date-fns';
-import { CHAIN_SECONDS_PER_BLOCK } from '@utilities/variables';
+import { useRecoilValue } from 'recoil';
+import { currentSecondsPerBlockAtom } from '@recoil/chainInfo/atoms';
 import convertFromBase from 'utilities/converters/convertFromBase';
-import useChainInfo from './useChainInfo';
 
 // Takes stake information from the stakeYFD list and produces useful values
 const useStake = ({ stake }: any) => {
   // TODO: add checks against current block height to ensure accuracy
-  const { currentBlockHeight } = useChainInfo();
+  const secondsPerBlock = useRecoilValue(currentSecondsPerBlockAtom);
   const [timeUntilUnlock, setTimeUntilUnlock] = useState<Duration>({});
 
   const depositTimestampInNanoSeconds = Number(stake.stake.deposit_timestamp);
@@ -26,7 +26,7 @@ const useStake = ({ stake }: any) => {
   const depositDateFormatted = format(depositDateInSeconds, 'PPPPpp');
 
   const lockDuration = stake.stake.lock_duration;
-  const lockDurationInSeconds = lockDuration * CHAIN_SECONDS_PER_BLOCK;
+  const lockDurationInSeconds = lockDuration * secondsPerBlock;
 
   const unlockDateInSeconds = addSeconds(
     depositDateInSeconds,
