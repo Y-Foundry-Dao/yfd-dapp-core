@@ -12,7 +12,7 @@ import {
 import NoticeLoading from '@components/NoticeLoading';
 import { Box, Divider, Tooltip } from '@chakra-ui/react';
 import styles from '@scss/app.module.scss';
-import { addSeconds, format, secondsToHours, subSeconds } from 'date-fns';
+import { addSeconds, format, secondsToHours } from 'date-fns';
 import {
   currentBlockHeightAtom,
   currentSecondsPerBlockAtom
@@ -20,17 +20,10 @@ import {
 
 function blockToDate(block: number, secondsPerBlock: number) {
   const currentDate = new Date();
-  if (block < 0) {
-    return format(
-      subSeconds(currentDate, block * secondsPerBlock),
-      'yyyy-MMM-dd'
-    );
-  } else {
-    return format(
-      addSeconds(currentDate, block * secondsPerBlock),
-      'yyyy-MMM-dd'
-    );
-  }
+  return format(
+    addSeconds(currentDate, block * secondsPerBlock),
+    'yyyy-MMM-dd'
+  );
 }
 
 export default function YFDClaimValue() {
@@ -75,7 +68,14 @@ export default function YFDClaimValue() {
     } else {
       return;
     }
-  }, [myLockedYFD.state, setClaimableYFD, setMyClaimableYFDIndex]);
+  }, [
+    currentBlockHeight,
+    myLockedYFD.contents,
+    myLockedYFD.state,
+    secondsPerBlock,
+    setClaimableYFD,
+    setMyClaimableYFDIndex
+  ]);
 
   //console.log('Locked YFD Data: ', myLockedYFD.contents);
 

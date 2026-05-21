@@ -48,7 +48,7 @@ const useStake = ({ stake }: any) => {
       setTimeUntilUnlock(newTimeUntilUnlock);
     }, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [unlockDateInSeconds]);
 
   const lockDurationFormatted = formatDuration(depositInterval);
   const timeUntilUnlockFormatted = formatDuration(timeUntilUnlock);

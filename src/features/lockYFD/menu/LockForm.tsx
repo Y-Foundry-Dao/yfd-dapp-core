@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRecoilValue, useRecoilValueLoadable } from 'recoil';
 import useHandleClicks from '@hooks/useHandleClicks';
-import { format } from 'date-fns';
+import { addSeconds, format } from 'date-fns';
 import {
   Text,
   Button,
@@ -22,17 +22,7 @@ import {
   Spacer,
   Divider
 } from '@chakra-ui/react';
-import {
-  DATE_ONE_MONTH,
-  DATE_FYFD_YFD_LOCK_VALUE_PARITY,
-  DATE_FYFD_YFD_LOCK_VALUE_MINIMUM,
-  DATE_FYFD_YFD_LOCK_VALUE_QUARTER,
-  DATE_FYFD_YFD_LOCK_VALUE_HALF,
-  DATE_FYFD_YFD_LOCK_VALUE_THREEQUARTER,
-  DATE_FYFD_YFD_LOCK_VALUE_MAXIMUM,
-  DEFAULT_YFD_LOCK_DURATION_DATE,
-  getChainChrono
-} from '@utilities/variables';
+import { getChainChrono } from '@utilities/variables';
 import { inputStakeYFD } from 'recoil/input/atoms';
 import useHandleInputs from '@hooks/useHandleInputs';
 import styles from '@scss/app.module.scss';
@@ -44,6 +34,16 @@ import {
 } from '@recoil/governance/parameters/atoms';
 import { currentSecondsPerBlockAtom } from '@recoil/chainInfo/atoms';
 
+const formatLockDurationDate = (
+  blockDuration: number,
+  secondsPerBlock: number
+) => {
+  return format(
+    addSeconds(Date.now(), blockDuration * secondsPerBlock),
+    'dd-MMM-yyyy'
+  );
+};
+
 export default function LockYfdForm() {
   const myYFD = useRecoilValueLoadable(selectMyYFD);
   const balanceYFD = myYFD.state == 'hasValue' ? +myYFD.contents : 0;
@@ -53,7 +53,10 @@ export default function LockYfdForm() {
     chainChrono.DEFAULT_YFD_LOCK_DURATION
   );
   const [durationDepositYFDDate, setDurationDepositYFDDate] = useState(
-    format(DEFAULT_YFD_LOCK_DURATION_DATE, 'dd-MMM-yyyy')
+    formatLockDurationDate(
+      chainChrono.DEFAULT_YFD_LOCK_DURATION,
+      secondsPerBlock
+    )
   );
   const amountStakeYFD = useRecoilValue(inputStakeYFD);
   const minLock = useRecoilValue(govMinLockTimeAtom);
@@ -64,9 +67,12 @@ export default function LockYfdForm() {
   useEffect(() => {
     setDurationDepositYFD(chainChrono.DEFAULT_YFD_LOCK_DURATION);
     setDurationDepositYFDDate(
-      format(DEFAULT_YFD_LOCK_DURATION_DATE, 'dd-MMM-yyyy')
+      formatLockDurationDate(
+        chainChrono.DEFAULT_YFD_LOCK_DURATION,
+        secondsPerBlock
+      )
     );
-  }, [chainChrono.DEFAULT_YFD_LOCK_DURATION]);
+  }, [chainChrono.DEFAULT_YFD_LOCK_DURATION, secondsPerBlock]);
 
   return (
     <Flex alignItems="center" gap={0}>
@@ -105,13 +111,19 @@ export default function LockYfdForm() {
                   Math.round(Number(event.currentTarget.value))
                 );
                 setDurationDepositYFDDate(
-                  format(DATE_FYFD_YFD_LOCK_VALUE_MINIMUM, 'dd-MMM-yyyy')
+                  formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MINIMUM,
+                    secondsPerBlock
+                  )
                 );
               }}
             >
               <Flex width="full" minWidth="max-content">
                 <Box>
-                  {format(DATE_FYFD_YFD_LOCK_VALUE_MINIMUM, 'dd-MMM-yyyy')}
+                  {formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MINIMUM,
+                    secondsPerBlock
+                  )}
                 </Box>
                 <Spacer />
                 <Box>
@@ -135,13 +147,21 @@ export default function LockYfdForm() {
                   Math.round(Number(event.currentTarget.value))
                 );
                 setDurationDepositYFDDate(
-                  format(DATE_ONE_MONTH, 'dd-MMM-yyyy')
+                  formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_ONE_MONTH,
+                    secondsPerBlock
+                  )
                 );
               }}
             >
               <Flex width="full" minWidth="max-content">
                 <Box>
-                  <b>{format(DATE_ONE_MONTH, 'dd-MMM-yyyy')}</b>
+                  <b>
+                    {formatLockDurationDate(
+                      chainChrono.CHAIN_BLOCK_ONE_MONTH,
+                      secondsPerBlock
+                    )}
+                  </b>
                 </Box>
                 <Spacer />
                 <Box>
@@ -164,14 +184,20 @@ export default function LockYfdForm() {
                   Math.round(Number(event.currentTarget.value))
                 );
                 setDurationDepositYFDDate(
-                  format(DATE_FYFD_YFD_LOCK_VALUE_QUARTER, 'dd-MMM-yyyy')
+                  formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_QUARTER,
+                    secondsPerBlock
+                  )
                 );
               }}
             >
               <Flex width="full" minWidth="max-content">
                 <Box>
                   <b>
-                    {format(DATE_FYFD_YFD_LOCK_VALUE_QUARTER, 'dd-MMM-yyyy')}
+                    {formatLockDurationDate(
+                      chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_QUARTER,
+                      secondsPerBlock
+                    )}
                   </b>
                 </Box>
                 <Spacer />
@@ -196,14 +222,20 @@ export default function LockYfdForm() {
                   Math.round(Number(event.currentTarget.value))
                 );
                 setDurationDepositYFDDate(
-                  format(DATE_FYFD_YFD_LOCK_VALUE_PARITY, 'dd-MMM-yyyy')
+                  formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_PARITY,
+                    secondsPerBlock
+                  )
                 );
               }}
             >
               <Flex width="full" minWidth="max-content">
                 <Box>
                   <b>
-                    {format(DATE_FYFD_YFD_LOCK_VALUE_PARITY, 'dd-MMM-yyyy')}
+                    {formatLockDurationDate(
+                      chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_PARITY,
+                      secondsPerBlock
+                    )}
                   </b>
                 </Box>
                 <Spacer />
@@ -228,13 +260,19 @@ export default function LockYfdForm() {
                   Math.round(Number(event.currentTarget.value))
                 );
                 setDurationDepositYFDDate(
-                  format(DATE_FYFD_YFD_LOCK_VALUE_HALF, 'dd-MMM-yyyy')
+                  formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_HALF,
+                    secondsPerBlock
+                  )
                 );
               }}
             >
               <Flex width="full" minWidth="max-content">
                 <Box>
-                  {format(DATE_FYFD_YFD_LOCK_VALUE_HALF, 'dd-MMM-yyyy')}
+                  {formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_HALF,
+                    secondsPerBlock
+                  )}
                 </Box>
                 <Spacer />
                 <Box>
@@ -257,13 +295,19 @@ export default function LockYfdForm() {
                   Math.round(Number(event.currentTarget.value))
                 );
                 setDurationDepositYFDDate(
-                  format(DATE_FYFD_YFD_LOCK_VALUE_THREEQUARTER, 'dd-MMM-yyyy')
+                  formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_THREEQUARTER,
+                    secondsPerBlock
+                  )
                 );
               }}
             >
               <Flex width="full" minWidth="max-content">
                 <Box>
-                  {format(DATE_FYFD_YFD_LOCK_VALUE_THREEQUARTER, 'dd-MMM-yyyy')}{' '}
+                  {formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_THREEQUARTER,
+                    secondsPerBlock
+                  )}{' '}
                 </Box>
                 <Spacer />
                 <Box>
@@ -287,13 +331,19 @@ export default function LockYfdForm() {
                   Math.round(Number(event.currentTarget.value))
                 );
                 setDurationDepositYFDDate(
-                  format(DATE_FYFD_YFD_LOCK_VALUE_MAXIMUM, 'dd-MMM-yyyy')
+                  formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MAXIMUM,
+                    secondsPerBlock
+                  )
                 );
               }}
             >
               <Flex width="full" minWidth="max-content">
                 <Box>
-                  {format(DATE_FYFD_YFD_LOCK_VALUE_MAXIMUM, 'dd-MMM-yyyy')}
+                  {formatLockDurationDate(
+                    chainChrono.CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MAXIMUM,
+                    secondsPerBlock
+                  )}
                 </Box>
                 <Spacer />
                 <Box>
