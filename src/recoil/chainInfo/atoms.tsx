@@ -1,8 +1,14 @@
 import { atom } from 'recoil';
+import { CHAIN_SECONDS_PER_BLOCK } from '@utilities/variables';
 
 const currentBlockIntervalAtom = atom({
   key: 'currentBlockIntervalAtom',
   default: 6000
+});
+
+const currentSecondsPerBlockAtom = atom({
+  key: 'currentSecondsPerBlockAtom',
+  default: CHAIN_SECONDS_PER_BLOCK
 });
 
 const currentBlockHeightAtom = atom({
@@ -26,6 +32,7 @@ const currentContractGovTokenAtom = atom({
 });
 export {
   currentBlockIntervalAtom,
+  currentSecondsPerBlockAtom,
   currentBlockHeightAtom,
   currentChainIDAtom,
   currentContractForgeAtom,

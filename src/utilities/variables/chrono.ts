@@ -40,6 +40,31 @@ export const DATE_TWO_YEAR = new Date(
 
 // blockchain specific variables
 export const CHAIN_SECONDS_PER_BLOCK = 6;
+const normalizeSecondsPerBlock = (secondsPerBlock: number) => {
+  return Number.isFinite(secondsPerBlock) && secondsPerBlock > 0
+    ? secondsPerBlock
+    : CHAIN_SECONDS_PER_BLOCK;
+};
+
+export const calculateAverageSecondsPerBlock = (
+  latestBlockTime: string | number | Date,
+  previousBlockTime: string | number | Date,
+  blockDelta: number
+) => {
+  const latestTime = new Date(latestBlockTime).getTime();
+  const previousTime = new Date(previousBlockTime).getTime();
+  if (
+    !Number.isFinite(latestTime) ||
+    !Number.isFinite(previousTime) ||
+    !Number.isFinite(blockDelta) ||
+    blockDelta <= 0 ||
+    latestTime <= previousTime
+  ) {
+    return CHAIN_SECONDS_PER_BLOCK;
+  }
+  return (latestTime - previousTime) / 1000 / blockDelta;
+};
+
 export const CHAIN_BLOCK_TWO_WEEK =
   CRONO_SECONDS_IN_TWO_WEEK / CHAIN_SECONDS_PER_BLOCK;
 export const CHAIN_BLOCK_ONE_MONTH =
@@ -149,3 +174,62 @@ export const DEFAULT_YFD_LOCK_DURATION = Math.floor(
 export const DEFAULT_YFD_LOCK_DURATION_DATE = new Date(
   Date.now() + 1000 * DEFAULT_YFD_LOCK_DURATION * CHAIN_SECONDS_PER_BLOCK
 );
+
+export const getChainChrono = (
+  secondsPerBlock: number = CHAIN_SECONDS_PER_BLOCK
+) => {
+  const normalizedSecondsPerBlock = normalizeSecondsPerBlock(secondsPerBlock);
+  const chainBlockTwoWeek =
+    CRONO_SECONDS_IN_TWO_WEEK / normalizedSecondsPerBlock;
+  const chainBlockOneMonth = chainBlockTwoWeek * 2;
+  const chainBlockTwoMonth = chainBlockTwoWeek * 4;
+  const chainBlockThreeMonth = chainBlockTwoWeek * 6;
+  const chainBlockSixMonth = chainBlockTwoWeek * 12;
+  const chainBlockNineMonth = chainBlockTwoWeek * 18;
+  const chainBlockEighteenMonth = chainBlockTwoWeek * 36;
+  const chainBlockOneYear = chainBlockTwoWeek * 24;
+  const chainBlockTwoYear =
+    CRONO_SECONDS_IN_TWO_YEAR / normalizedSecondsPerBlock;
+  const chainBlockFyfdYfdLockValueMinimum = Math.floor(
+    CRONO_FYFD_YFD_LOCK_VALUE_MINIMUM / normalizedSecondsPerBlock
+  );
+  const chainBlockFyfdYfdLockValueQuarter = Math.floor(
+    CRONO_FYFD_YFD_LOCK_VALUE_QUARTER / normalizedSecondsPerBlock
+  );
+  const chainBlockFyfdYfdLockValueParity = Math.floor(
+    CRONO_FYFD_YFD_LOCK_VALUE_PARITY / normalizedSecondsPerBlock
+  );
+  const chainBlockFyfdYfdLockValueHalf = Math.floor(
+    CRONO_FYFD_YFD_LOCK_VALUE_HALF / normalizedSecondsPerBlock
+  );
+  const chainBlockFyfdYfdLockValueThreeQuarter = Math.floor(
+    CRONO_FYFD_YFD_LOCK_VALUE_THREEQUARTER / normalizedSecondsPerBlock
+  );
+  const chainBlockFyfdYfdLockValueMaximum = Math.floor(
+    CRONO_FYFD_YFD_LOCK_VALUE_MAXIMUM / normalizedSecondsPerBlock
+  );
+
+  return {
+    CHAIN_SECONDS_PER_BLOCK: normalizedSecondsPerBlock,
+    CHAIN_BLOCK_TWO_WEEK: chainBlockTwoWeek,
+    CHAIN_BLOCK_ONE_MONTH: chainBlockOneMonth,
+    CHAIN_BLOCK_TWO_MONTH: chainBlockTwoMonth,
+    CHAIN_BLOCK_THREE_MONTH: chainBlockThreeMonth,
+    CHAIN_BLOCK_SIX_MONTH: chainBlockSixMonth,
+    CHAIN_BLOCK_NINE_MONTH: chainBlockNineMonth,
+    CHAIN_BLOCK_EIGHTEEN_MONTH: chainBlockEighteenMonth,
+    CHAIN_BLOCK_ONE_YEAR: chainBlockOneYear,
+    CHAIN_BLOCK_TWO_YEAR: chainBlockTwoYear,
+    CHAIN_BLOCK_YFD_MAX_LOCK: chainBlockTwoYear,
+    CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MINIMUM: chainBlockFyfdYfdLockValueMinimum,
+    CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_QUARTER: chainBlockFyfdYfdLockValueQuarter,
+    CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_PARITY: chainBlockFyfdYfdLockValueParity,
+    CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_HALF: chainBlockFyfdYfdLockValueHalf,
+    CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_THREEQUARTER:
+      chainBlockFyfdYfdLockValueThreeQuarter,
+    CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MAXIMUM: chainBlockFyfdYfdLockValueMaximum,
+    DEFAULT_YFD_LOCK_DURATION: Math.floor(
+      CRONO_FYFD_YFD_LOCK_VALUE_PARITY / normalizedSecondsPerBlock
+    )
+  };
+};

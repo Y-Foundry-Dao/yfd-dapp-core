@@ -52,9 +52,10 @@ import msgCreateProposalStopVaultProposal from 'utilities/messagesExecute/forge/
 import msgCreateProposalVaultMigrate from 'utilities/messagesExecute/forge/msgCreateProposalVaultMigrate';
 import {
   currentContractForgeAtom,
-  currentContractGovTokenAtom
+  currentContractGovTokenAtom,
+  currentSecondsPerBlockAtom
 } from '@recoil/chainInfo/atoms';
-import { CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MINIMUM } from '@utilities/variables';
+import { getChainChrono } from '@utilities/variables';
 import msgClaimYFD from '@utilities/messagesExecute/forge/msgClaimYFD';
 import {
   selectMyFYFD,
@@ -71,6 +72,7 @@ const useHandleClicks = () => {
   const connectedWallet = useConnectedWallet();
   const contractForge = useRecoilValue(currentContractForgeAtom);
   const contractGovToken = useRecoilValue(currentContractGovTokenAtom);
+  const secondsPerBlock = useRecoilValue(currentSecondsPerBlockAtom);
 
   // used to reset the input fields after a successful transaction
   const setAmountStakeYFD = useSetRecoilState(inputStakeYFD);
@@ -128,11 +130,13 @@ const useHandleClicks = () => {
       return;
     }
 
-    if (duration < CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MINIMUM) {
+    const minimumLockDuration =
+      getChainChrono(secondsPerBlock).CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MINIMUM;
+    if (duration < minimumLockDuration) {
       const e = new Error(
         `Duration ` +
           duration +
-          ` must be greater than ${CHAIN_BLOCK_FYFD_YFD_LOCK_VALUE_MINIMUM} blocks`
+          ` must be greater than ${minimumLockDuration} blocks`
       );
       toastError(e);
       return;

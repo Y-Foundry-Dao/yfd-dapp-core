@@ -7,7 +7,8 @@ import {
 } from 'recoil';
 import {
   currentBlockHeightAtom,
-  currentContractForgeAtom
+  currentContractForgeAtom,
+  currentSecondsPerBlockAtom
 } from '@recoil/chainInfo/atoms';
 import {
   addressHasFYFDAtom,
@@ -30,16 +31,14 @@ import useChainInfo from '@hooks/useChainInfo';
 import NoticeLoading from '../NoticeLoading';
 import queryGovernanceParameter from '@utilities/messagesQuery/forge/queryGovernanceParameter';
 import useMsg from '@hooks/useMsg';
-import {
-  FYFD_LOCK_DECAY_RATE,
-  CHAIN_SECONDS_PER_BLOCK
-} from '@utilities/variables';
+import { FYFD_LOCK_DECAY_RATE } from '@utilities/variables';
 import { secondsToHours } from 'date-fns';
 
 export default function CurrentBlockHeight() {
   const { queryMsg } = useMsg();
   const { currentChainID, currentAddress } = useChainInfo();
   const currentBlockHeight = useRecoilValue(currentBlockHeightAtom);
+  const secondsPerBlock = useRecoilValue(currentSecondsPerBlockAtom);
   const yfd = useRecoilValueLoadable(selectMyYFD);
   const refreshFYFD = useRecoilRefresher_UNSTABLE(selectMyFYFD);
   const fyfd = useRecoilValueLoadable(selectMyFYFD);
@@ -100,7 +99,7 @@ export default function CurrentBlockHeight() {
     getData().then((res) => res);
     console.log(
       'Max Lock Time (hours):',
-      secondsToHours(+govMaxLockTime * CHAIN_SECONDS_PER_BLOCK) / 24,
+      secondsToHours(+govMaxLockTime * secondsPerBlock) / 24,
       'days'
     );
   }, [forge, govMaxLockTime, setGovMaxLockTime]);
@@ -125,7 +124,7 @@ export default function CurrentBlockHeight() {
     getData().then((res) => res);
     console.log(
       'Min Lock Time (hours):',
-      secondsToHours(+govMinLockTime * CHAIN_SECONDS_PER_BLOCK) / 24,
+      secondsToHours(+govMinLockTime * secondsPerBlock) / 24,
       'days'
     );
   }, [forge, govMinLockTime, setGovMinLockTime]);

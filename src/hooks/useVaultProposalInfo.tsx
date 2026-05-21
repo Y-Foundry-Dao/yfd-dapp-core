@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useRecoilValue } from 'recoil';
-import { currentBlockHeightAtom } from 'recoil/chainInfo/atoms';
+import {
+  currentBlockHeightAtom,
+  currentSecondsPerBlockAtom
+} from 'recoil/chainInfo/atoms';
 import { add, formatDuration, intervalToDuration } from 'date-fns';
 
 const useVaultProposalInfo = ({ vaultProposalInfo }: any) => {
@@ -9,54 +12,27 @@ const useVaultProposalInfo = ({ vaultProposalInfo }: any) => {
 
   const closingBlock = vaultProposalInfo.closing_block;
   const currentBlockHeight = useRecoilValue(currentBlockHeightAtom);
-  const currentDate = Date.now();
+  const secondsPerBlock = useRecoilValue(currentSecondsPerBlockAtom);
+  useEffect(() => {
+    const blocks = currentBlockHeight ? closingBlock - currentBlockHeight : 0;
+    setBlocksUntilVoteClosed(blocks);
+  }, [closingBlock, currentBlockHeight]);
 
-  const getBlocksUntilVoteClosed = () => {
-    if (currentBlockHeight) {
-      return closingBlock - currentBlockHeight;
-    } else {
-      return 0;
-    }
-  };
-
-  const getEstimatedTimeUntilVoteClose = () => {
-    // if block has already passed expiration then return complete instead of the negative number
+  useEffect(() => {
     if (blocksUntilVoteClosed <= 0) {
-      return 'Voting Time Ended';
+      setTimeUntilVoteClosed('Voting Time Ended');
+      return;
     }
-    // estimated 6 seconds per block times amount of blocks until vote closing
-    const secondsUntilVoteClose = blocksUntilVoteClosed * 6;
 
+    const currentDate = Date.now();
+    const secondsUntilVoteClose = blocksUntilVoteClosed * secondsPerBlock;
     const voteClosedAt = add(currentDate, { seconds: secondsUntilVoteClose });
-
     const durationUntilVoteClosed = intervalToDuration({
       start: currentDate,
       end: voteClosedAt
     });
-    const timeUntilVoteClosedFormatted = formatDuration(
-      durationUntilVoteClosed
-    );
-
-    return timeUntilVoteClosedFormatted;
-  };
-
-  const setBlocksUntilVoteClosedToState = () => {
-    const blocks = getBlocksUntilVoteClosed();
-    setBlocksUntilVoteClosed(blocks);
-  };
-
-  const setTimeUntilVoteClosedToState = () => {
-    const time = getEstimatedTimeUntilVoteClose();
-    setTimeUntilVoteClosed(time);
-  };
-
-  useEffect(() => {
-    setBlocksUntilVoteClosedToState();
-  }, [currentBlockHeight]);
-
-  useEffect(() => {
-    setTimeUntilVoteClosedToState();
-  }, [blocksUntilVoteClosed]);
+    setTimeUntilVoteClosed(formatDuration(durationUntilVoteClosed));
+  }, [blocksUntilVoteClosed, secondsPerBlock]);
 
   return {
     blocksUntilVoteClosed,
