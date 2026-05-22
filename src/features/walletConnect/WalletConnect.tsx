@@ -32,10 +32,9 @@ export default function WalletConnect() {
     // dependency on currentChainID makes the connected address refresh when
     // the user switches chains, and the dependency on wallets makes it refresh
     // when the extension swaps to a different account.
-    const nextAddress = wallets[0].addresses[currentChainID];
-    if (nextAddress && nextAddress !== currentAddress) {
+    const nextAddress = wallets[0].addresses[currentChainID] || '';
+    if (nextAddress !== currentAddress) {
       setAddressConnected(nextAddress);
-      console.log('current Address: ', nextAddress);
     }
   }, [
     network,
