@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import {
   useRecoilState,
+  useSetRecoilState,
   useRecoilValue,
   useRecoilValueLoadable,
   useRecoilRefresher_UNSTABLE
@@ -38,25 +39,39 @@ import { secondsToHours } from 'date-fns';
 
 export default function CurrentBlockHeight() {
   const { queryMsg } = useMsg();
-  const { currentChainID, currentAddress } = useChainInfo();
+  const { currentAddress } = useChainInfo();
   const currentBlockHeight = useRecoilValue(currentBlockHeightAtom);
-  const yfd = useRecoilValueLoadable(selectMyYFD);
+  const refreshYFD = useRecoilRefresher_UNSTABLE(selectMyYFD);
   const refreshFYFD = useRecoilRefresher_UNSTABLE(selectMyFYFD);
   const fyfd = useRecoilValueLoadable(selectMyFYFD);
   const forge = useRecoilValue(currentContractForgeAtom);
-  const [canVote, setCanVote] = useRecoilState(addressCanVoteAtom);
-  const [canVault, setCanVault] = useRecoilState(addressCanProposeVaultAtom);
-  const [canGov, setCanGov] = useRecoilState(addressCanProposeGovAtom);
-  const [canEmer, setCanEmer] = useRecoilState(addressCanProposeEmergencyAtom);
-  const [hasFYFD, setHasFYFD] = useRecoilState(addressHasFYFDAtom);
-  const [estimatedFYFD, setEstimatedFYFD] = useRecoilState(
-    estimatedFyfdConnectedAtom
-  );
+  const setCanVote = useSetRecoilState(addressCanVoteAtom);
+  const setCanVault = useSetRecoilState(addressCanProposeVaultAtom);
+  const setCanGov = useSetRecoilState(addressCanProposeGovAtom);
+  const setCanEmer = useSetRecoilState(addressCanProposeEmergencyAtom);
+  const setHasFYFD = useSetRecoilState(addressHasFYFDAtom);
+  const setEstimatedFYFD = useSetRecoilState(estimatedFyfdConnectedAtom);
   const [minVault, setMinFYFDVaultProp] = useRecoilState(minFYFDVaultPropAtom);
   const [minGov, setMinFYFDGovProp] = useRecoilState(minFYFDGovPropAtom);
   const [minEmergency, setMinFYFDEmergencyProp] = useRecoilState(
     minFYFDEmergencyPropAtom
   );
+
+  const resetWalletDerivedState = useCallback(() => {
+    setHasFYFD(false);
+    setCanVote(false);
+    setCanVault(false);
+    setCanGov(false);
+    setCanEmer(false);
+    setEstimatedFYFD(0);
+  }, [
+    setCanEmer,
+    setCanGov,
+    setCanVault,
+    setCanVote,
+    setEstimatedFYFD,
+    setHasFYFD
+  ]);
 
   // Governance Parameters
 
@@ -157,73 +172,86 @@ export default function CurrentBlockHeight() {
     getData().then((res) => res);
   }, [forge, minGov, minVault, setMinFYFDGovProp, setMinFYFDVaultProp]);
 
-  // to do: setup a estimatedFYFD using the amount of FYFD between the current block height and the last block height
+  useEffect(() => {
+    if (!currentAddress) {
+      resetWalletDerivedState();
+      return;
+    }
+    refreshYFD();
+    refreshFYFD();
+  }, [currentAddress, refreshFYFD, refreshYFD, resetWalletDerivedState]);
 
   useEffect(() => {
-    if (currentBlockHeight == 0) {
-      // going to do nothing if the currentBlockHeight is empty
+    if (currentBlockHeight == 0 || !currentAddress) {
       return;
     }
     refreshFYFD();
+    setEstimatedFYFD((previousEstimatedFYFD) => {
+      if (previousEstimatedFYFD <= 0) {
+        return previousEstimatedFYFD;
+      }
+      const decay = FYFD_LOCK_DECAY_RATE * previousEstimatedFYFD;
+      return previousEstimatedFYFD - decay;
+    });
+  }, [currentAddress, currentBlockHeight, refreshFYFD, setEstimatedFYFD]);
 
-    // add a check here to make sure the connected wallet is the same as the address in Recoil State
+  useEffect(() => {
+    if (!currentAddress || fyfd.state === 'hasError') {
+      resetWalletDerivedState();
+      return;
+    }
+
+    // The selectMyFYFD selector keys off the connected address; while the
+    // refresh is in flight fyfd.contents still reflects the previous wallet,
+    // so skip the permission updates until the selector resolves to a value
+    // for the current address (#130).
+    if (fyfd.state !== 'hasValue') {
+      return;
+    }
+
+    const fyfdBalance = +fyfd.contents;
     // if the user has fyfd, set the hasFYFD state to true
-    if (+fyfd.contents > 0) {
+    if (fyfdBalance > 0) {
       setHasFYFD(true);
-      const decay = FYFD_LOCK_DECAY_RATE * estimatedFYFD;
-      console.log('Estimated FYFD decay: ', decay);
-      setEstimatedFYFD(estimatedFYFD - decay);
     } else {
       // set hasFYFD to false if the user has no fyfd left
       setHasFYFD(false);
     }
-    if (+fyfd.contents > 0) {
+    if (fyfdBalance > 0) {
       setCanVote(true);
     } else {
       setCanVote(false);
     }
-    if (+fyfd.contents >= +minVault && +fyfd.contents > 0) {
+    if (fyfdBalance >= +minVault && fyfdBalance > 0) {
       setCanVault(true);
     } else {
       setCanVault(false);
     }
-    if (+fyfd.contents >= +minGov && +minGov > 0 && +fyfd.contents > 0) {
+    if (fyfdBalance >= +minGov && +minGov > 0 && fyfdBalance > 0) {
       setCanGov(true);
     } else {
       setCanGov(false);
     }
-    if (
-      +fyfd.contents >= +minEmergency &&
-      +minEmergency > 0 &&
-      +fyfd.contents > 0
-    ) {
+    if (fyfdBalance >= +minEmergency && +minEmergency > 0 && fyfdBalance > 0) {
       setCanEmer(true);
     } else {
       setCanEmer(false);
     }
-    console.log(
-      'currentBlockHeight [ ' + currentChainID + ' ]: ',
-      currentBlockHeight,
-      '\ncurrentAddress: ',
-      currentAddress,
-      '\nyfd: ',
-      yfd.contents,
-      'fyfd: ',
-      fyfd.contents,
-      'estimatedFYFD: ',
-      estimatedFYFD,
-      '\nhasFYFD: ',
-      hasFYFD,
-      'canVote: ',
-      canVote,
-      'canVault: ',
-      canVault,
-      'canGov: ',
-      canGov,
-      'canEmer: ',
-      canEmer
-    );
-  }, [currentBlockHeight]);
+  }, [
+    currentAddress,
+    currentBlockHeight,
+    fyfd.contents,
+    fyfd.state,
+    minEmergency,
+    minGov,
+    minVault,
+    resetWalletDerivedState,
+    setCanEmer,
+    setCanGov,
+    setCanVault,
+    setCanVote,
+    setHasFYFD
+  ]);
   if (currentBlockHeight) {
     return <>{currentBlockHeight}</>;
   } else {
