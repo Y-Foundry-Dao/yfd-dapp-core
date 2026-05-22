@@ -22,12 +22,30 @@ export default function WalletConnect() {
 
   useEffect(() => {
     setAddressStatus(status);
-    if (status !== WalletStatus.WALLET_CONNECTED && wallets.length == 0) {
+    // Clear the connected address when the wallet disconnects so downstream
+    // consumers don't keep showing stale data for the previous account (#130).
+    if (status !== WalletStatus.WALLET_CONNECTED || wallets.length === 0) {
+      setAddressConnected('');
       return;
     }
-    setAddressConnected(wallets[0].addresses[currentChainID]);
-    console.log('current Address: ', currentAddress);
-  }, [network, setAddressStatus, wallets, status, setAddressConnected]);
+    // Re-derive the address from the active wallet for the current chain. The
+    // dependency on currentChainID makes the connected address refresh when
+    // the user switches chains, and the dependency on wallets makes it refresh
+    // when the extension swaps to a different account.
+    const nextAddress = wallets[0].addresses[currentChainID];
+    if (nextAddress && nextAddress !== currentAddress) {
+      setAddressConnected(nextAddress);
+      console.log('current Address: ', nextAddress);
+    }
+  }, [
+    network,
+    setAddressStatus,
+    wallets,
+    status,
+    setAddressConnected,
+    currentChainID,
+    currentAddress
+  ]);
 
   return (
     <>

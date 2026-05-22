@@ -166,7 +166,14 @@ export default function CurrentBlockHeight() {
     }
     refreshFYFD();
 
-    // add a check here to make sure the connected wallet is the same as the address in Recoil State
+    // The selectMyFYFD selector keys off the connected address; while the
+    // refresh is in flight fyfd.contents still reflects the previous wallet,
+    // so skip the permission updates until the selector resolves to a value
+    // for the current address (#130).
+    if (fyfd.state !== 'hasValue') {
+      return;
+    }
+
     // if the user has fyfd, set the hasFYFD state to true
     if (+fyfd.contents > 0) {
       setHasFYFD(true);
@@ -223,7 +230,12 @@ export default function CurrentBlockHeight() {
       'canEmer: ',
       canEmer
     );
-  }, [currentBlockHeight]);
+    // currentAddress and fyfd.state are in the dep array so the
+    // permission/balance recomputation runs when the user switches wallets
+    // (not only on each new block) and again once the new wallet's fYFD
+    // selector resolves. fyfd.contents stays out of deps on purpose to avoid
+    // a refresh-driven re-render loop.
+  }, [currentBlockHeight, currentAddress, fyfd.state]);
   if (currentBlockHeight) {
     return <>{currentBlockHeight}</>;
   } else {
